@@ -117,6 +117,7 @@ export default function App() {
   const handleLogoutAdmin = () => {
     logoutAdminSession();
     setIsAdminAuthenticated(false);
+    if (eventSlug) reloadEventSettings(eventSlug);
   };
 
   const handleOpenInvitation = () => {

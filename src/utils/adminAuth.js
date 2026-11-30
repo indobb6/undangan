@@ -1,3 +1,5 @@
+import { getMasterPasswordFromDB, saveMasterPasswordToDB } from '../services/store';
+
 export const DEFAULT_ADMIN_PASSWORD = 'admin123';
 
 const MASTER_PASSWORD_KEY = 'wedding_admin_master_password';
@@ -17,15 +19,33 @@ export const getMasterPassword = () => {
 };
 
 /**
- * Menyimpan password master admin baru ke localStorage
+ * Menyinkronkan master password dari Supabase ke localStorage (untuk lintas perangkat/browser)
  */
-export const setMasterPassword = (newPassword) => {
+export const syncMasterPassword = async () => {
   try {
-    if (!newPassword || !newPassword.trim()) {
+    const dbPass = await getMasterPasswordFromDB();
+    if (dbPass && dbPass.trim()) {
+      localStorage.setItem(MASTER_PASSWORD_KEY, dbPass.trim());
+      return dbPass.trim();
+    }
+  } catch {
+    /* ignore */
+  }
+  return getMasterPassword();
+};
+
+/**
+ * Menyimpan password master admin baru ke localStorage dan Supabase
+ */
+export const setMasterPassword = async (newPassword) => {
+  try {
+    const clean = newPassword ? newPassword.trim() : '';
+    if (!clean) {
       localStorage.removeItem(MASTER_PASSWORD_KEY);
     } else {
-      localStorage.setItem(MASTER_PASSWORD_KEY, newPassword.trim());
+      localStorage.setItem(MASTER_PASSWORD_KEY, clean);
     }
+    await saveMasterPasswordToDB(clean);
     return true;
   } catch {
     return false;
@@ -34,25 +54,27 @@ export const setMasterPassword = (newPassword) => {
 
 /**
  * Memverifikasi kecocokan password admin
- * Mendukung password master dan password spesifik acara (event-specific password)
+ * Mendukung password master (jika sudah diubah) dan password spesifik acara (event-specific password)
  */
-export const verifyAdminPassword = ({ password, eventSettings }) => {
+export const verifyAdminPassword = ({ password, eventSettings, isClientMode = false }) => {
   if (!password) return false;
   const input = password.trim();
   const master = getMasterPassword();
+  const eventPass = eventSettings?.admin_password?.trim() || '';
 
-  // 1. Password Master selalu valid untuk semua mode
+  // 1. Jika dalam Mode Client (?client=true) dan acara memiliki password khusus:
+  //    Password default 'admin123' tidak lagi berlaku kecuali memang master belum diubah DAN eventPass kosong.
+  if (isClientMode && eventPass) {
+    if (input === eventPass) return true;
+    if (master !== DEFAULT_ADMIN_PASSWORD && input === master) return true;
+    return false;
+  }
+
+  // 2. Password Master (jika belum pernah diubah, master === DEFAULT_ADMIN_PASSWORD)
   if (input === master) return true;
 
-  // 2. Password bawaan (admin123) juga valid jika master belum diubah
-  if (input === DEFAULT_ADMIN_PASSWORD) return true;
-
   // 3. Jika acara memiliki password khusus
-  if (eventSettings && eventSettings.admin_password && eventSettings.admin_password.trim()) {
-    if (input === eventSettings.admin_password.trim()) {
-      return true;
-    }
-  }
+  if (eventPass && input === eventPass) return true;
 
   return false;
 };

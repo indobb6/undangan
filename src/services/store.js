@@ -80,6 +80,51 @@ export const generateQRToken = (name) => {
 // EVENTS CRUD
 // ──────────────────────────────────────────────────
 
+export const MASTER_CONFIG_SLUG = '__master_config__';
+
+export const getMasterPasswordFromDB = async () => {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const { data, error } = await supabase
+      .from('settings')
+      .select('admin_password')
+      .eq('event_slug', MASTER_CONFIG_SLUG)
+      .maybeSingle();
+    if (!error && data?.admin_password && data.admin_password.trim()) {
+      return data.admin_password.trim();
+    }
+  } catch (e) {
+    console.warn('Supabase fetch master password error:', e);
+  }
+  return null;
+};
+
+export const saveMasterPasswordToDB = async (newPassword) => {
+  if (!isSupabaseConfigured()) return false;
+  try {
+    const cleanPass = newPassword ? newPassword.trim() : '';
+    const record = {
+      id: MASTER_CONFIG_SLUG,
+      event_slug: MASTER_CONFIG_SLUG,
+      groom_name: 'SYSTEM',
+      bride_name: 'MASTER_CONFIG',
+      admin_password: cleanPass,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await supabase
+      .from('settings')
+      .upsert(record, { onConflict: 'event_slug' });
+    if (error) {
+      console.warn('Supabase save master password error:', error);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    console.warn('Supabase save master password failed:', e);
+    return false;
+  }
+};
+
 export const getAllEvents = async () => {
   const localMap = getLocalEventsMap();
 
@@ -94,7 +139,7 @@ export const getAllEvents = async () => {
         const remoteMap = {};
         data.forEach((evt) => {
           const key = evt.event_slug || evt.id;
-          if (key) {
+          if (key && key !== MASTER_CONFIG_SLUG) {
             const localCurrent = localMap[key] || {};
             remoteMap[key] = {
               ...GENERIC_EVENT_TEMPLATE,

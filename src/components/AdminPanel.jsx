@@ -14,7 +14,7 @@ import {
 } from '../services/store';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { formatDirectImageUrl, compressImageFileToBase64 } from '../utils/imageUrl';
-import { getMasterPassword, setMasterPassword, logoutAdminSession } from '../utils/adminAuth';
+import { getMasterPassword, setMasterPassword, syncMasterPassword, logoutAdminSession } from '../utils/adminAuth';
 
 export const DEFAULT_WA_TEMPLATE = `Kepada Yth. Bapak/Ibu/Saudara/i [nama],
 
@@ -89,6 +89,7 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
   useEffect(() => {
     loadAllEventsData();
     setMasterPassInput(getMasterPassword());
+    syncMasterPassword().then((pass) => setMasterPassInput(pass));
   }, []);
 
   useEffect(() => {
@@ -1908,12 +1909,12 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
                     <div className="flex items-center justify-between pt-1">
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={async () => {
                           if (!masterPassInput.trim()) {
                             alert('Password master tidak boleh kosong!');
                             return;
                           }
-                          setMasterPassword(masterPassInput.trim());
+                          await setMasterPassword(masterPassInput.trim());
                           setMasterPassFeedback('✓ Master password berhasil diperbarui!');
                           setTimeout(() => setMasterPassFeedback(null), 3500);
                         }}

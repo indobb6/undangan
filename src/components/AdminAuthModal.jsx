@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Lock, Unlock, Eye, EyeOff, ShieldCheck, AlertCircle, ArrowLeft, KeyRound } from 'lucide-react';
-import { verifyAdminPassword, setAdminSessionAuthenticated } from '../utils/adminAuth';
+import { verifyAdminPassword, setAdminSessionAuthenticated, syncMasterPassword } from '../utils/adminAuth';
+import { getWeddingSettings } from '../services/store';
 
 export default function AdminAuthModal({
   isOpen,
@@ -8,18 +9,21 @@ export default function AdminAuthModal({
   onClose,
   isClientMode,
   eventSettings,
-  eventSlug
+  eventSlug,
+  currentEventSlug
 }) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isShaking, setIsShaking] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
   const inputRef = useRef(null);
 
   useEffect(() => {
     if (isOpen) {
       setPassword('');
       setErrorMsg('');
+      syncMasterPassword();
       setTimeout(() => {
         inputRef.current?.focus();
       }, 100);
@@ -28,7 +32,7 @@ export default function AdminAuthModal({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!password) {
       setErrorMsg('Silakan masukkan password admin.');
@@ -36,19 +40,29 @@ export default function AdminAuthModal({
       return;
     }
 
-    const isValid = verifyAdminPassword({
-      password,
-      eventSettings
-    });
+    setIsChecking(true);
+    try {
+      await syncMasterPassword();
+      const targetSlug = eventSlug || currentEventSlug || eventSettings?.event_slug;
+      const latestSettings = targetSlug ? await getWeddingSettings(targetSlug) : eventSettings;
 
-    if (isValid) {
-      setErrorMsg('');
-      setAdminSessionAuthenticated(true);
-      onSuccess();
-    } else {
-      setErrorMsg('Password salah! Silakan coba lagi.');
-      triggerShake();
-      inputRef.current?.select();
+      const isValid = verifyAdminPassword({
+        password,
+        eventSettings: latestSettings || eventSettings,
+        isClientMode
+      });
+
+      if (isValid) {
+        setErrorMsg('');
+        setAdminSessionAuthenticated(true);
+        onSuccess();
+      } else {
+        setErrorMsg('Password salah! Silakan coba lagi.');
+        triggerShake();
+        inputRef.current?.select();
+      }
+    } finally {
+      setIsChecking(false);
     }
   };
 
@@ -156,10 +170,11 @@ export default function AdminAuthModal({
             <div className="pt-2 space-y-2">
               <button
                 type="submit"
-                className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rosewood-600 to-rosewood-500 hover:from-rosewood-500 hover:to-rosewood-400 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-rosewood-950/50 transition cursor-pointer"
+                disabled={isChecking}
+                className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rosewood-600 to-rosewood-500 hover:from-rosewood-500 hover:to-rosewood-400 active:scale-[0.99] disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-rosewood-950/50 transition cursor-pointer"
               >
                 <Unlock className="w-4 h-4 text-rose-200" />
-                <span>Masuk Panel Admin</span>
+                <span>{isChecking ? 'Memverifikasi...' : 'Masuk Panel Admin'}</span>
               </button>
 
               <button
