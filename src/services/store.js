@@ -27,7 +27,8 @@ const GENERIC_EVENT_TEMPLATE = {
   bank_account_2: '',
   bank_owner_2: '',
   show_digital_envelope: true,
-  admin_password: '' // Password khusus akses panel admin acara ini
+  admin_password: '',
+  client_password: '' // Password khusus akses mode client (?client=true) untuk acara ini
 };
 
 // ──────────────────────────────────────────────────
@@ -288,11 +289,11 @@ export const getWeddingSettings = async (eventSlug) => {
         } else if (localCurrent.wa_template) {
           merged.wa_template = localCurrent.wa_template;
         }
-        // Jika kolom admin_password belum ada di tabel Supabase, ambil dari fallback config DB
-        if (data.admin_password === undefined) {
+        // Jika kolom client_password belum ada di tabel Supabase, ambil dari fallback config DB
+        if (data.client_password === undefined) {
           const fallbackMap = await getFallbackEventPasswordsMap();
           if (fallbackMap[targetSlug] !== undefined) {
-            merged.admin_password = fallbackMap[targetSlug];
+            merged.client_password = fallbackMap[targetSlug];
           }
         }
 
@@ -420,18 +421,18 @@ export const saveWeddingSettings = async (eventSlug, newSettings) => {
         if (upsertError) {
           console.warn('Supabase settings upsert error:', upsertError);
           if (upsertError.message?.includes('column') || upsertError.code === 'PGRST204' || upsertError.code === '42703') {
-            const { groom_photo, bride_photo, package_type, resepsi_maps_url, wa_template, admin_password, show_digital_envelope, ...safeRecord } = updated;
+            const { groom_photo, bride_photo, package_type, resepsi_maps_url, wa_template, admin_password, client_password, show_digital_envelope, ...safeRecord } = updated;
             await supabase.from('settings').upsert(safeRecord, { onConflict: 'event_slug' });
-            await saveFallbackEventPassword(cleanSlug, updated.admin_password);
+            await saveFallbackEventPassword(cleanSlug, updated.client_password);
           }
         }
       } else if (updateError) {
         console.warn('Supabase settings update error:', updateError);
         // Fallback jika database Supabase belum memiliki kolom foto atau package_type
         if (updateError.message?.includes('column') || updateError.code === 'PGRST204' || updateError.code === '42703') {
-          const { groom_photo, bride_photo, package_type, resepsi_maps_url, wa_template, admin_password, show_digital_envelope, ...safeRecord } = updated;
+          const { groom_photo, bride_photo, package_type, resepsi_maps_url, wa_template, admin_password, client_password, show_digital_envelope, ...safeRecord } = updated;
           await supabase.from('settings').update(safeRecord).eq('event_slug', cleanSlug);
-          await saveFallbackEventPassword(cleanSlug, updated.admin_password);
+          await saveFallbackEventPassword(cleanSlug, updated.client_password);
         } else {
           alert('⚠️ Supabase Info: ' + (updateError.message || JSON.stringify(updateError)));
         }

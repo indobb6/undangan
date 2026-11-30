@@ -53,30 +53,26 @@ export const setMasterPassword = async (newPassword) => {
 };
 
 /**
- * Memverifikasi kecocokan password admin
- * Mendukung password master (jika sudah diubah) dan password spesifik acara (event-specific password)
+ * Memverifikasi kecocokan password:
+ * - Mode Client (?client=true): menggunakan `client_password` acara (terpisah dari password admin).
+ * - Mode Admin (?admin=true): menggunakan Password Admin utama (`getMasterPassword()`).
  */
 export const verifyAdminPassword = ({ password, eventSettings, isClientMode = false }) => {
   if (!password) return false;
   const input = password.trim();
   const master = getMasterPassword();
-  const eventPass = eventSettings?.admin_password?.trim() || '';
+  const clientPass = eventSettings?.client_password?.trim() || '';
 
-  // 1. Jika dalam Mode Client (?client=true) dan acara memiliki password khusus:
-  //    Password default 'admin123' tidak lagi berlaku kecuali memang master belum diubah DAN eventPass kosong.
-  if (isClientMode && eventPass) {
-    if (input === eventPass) return true;
-    if (master !== DEFAULT_ADMIN_PASSWORD && input === master) return true;
-    return false;
+  // 1. Mode Client (?client=true) hanya menggunakan password client acara
+  if (isClientMode) {
+    if (clientPass) {
+      return input === clientPass;
+    }
+    return input === DEFAULT_ADMIN_PASSWORD;
   }
 
-  // 2. Password Master (jika belum pernah diubah, master === DEFAULT_ADMIN_PASSWORD)
-  if (input === master) return true;
-
-  // 3. Jika acara memiliki password khusus
-  if (eventPass && input === eventPass) return true;
-
-  return false;
+  // 2. Mode Admin (?admin=true) hanya menggunakan Password Admin utama
+  return input === master;
 };
 
 /**

@@ -263,20 +263,6 @@ export default function App() {
             >
               <span>📸 Instagram: @yaserazaramadhan</span>
             </a>
-
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAdmin(true);
-                  setIsClientMode(false);
-                }}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-espresso-700/60 hover:text-rosewood-800 hover:bg-rosewood-50/60 text-[11px] font-semibold transition cursor-pointer"
-              >
-                <Lock className="w-3.5 h-3.5 text-rosewood-400" />
-                <span>Masuk Panel Admin</span>
-              </button>
-            </div>
           </div>
         </div>
       </div>

@@ -119,7 +119,7 @@ export default function AdminAuthModal({
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-2 flex items-center gap-1.5">
                 <KeyRound className="w-3.5 h-3.5 text-rose-400" />
-                <span>Password Admin</span>
+                <span>{isClientMode ? 'Password Client' : 'Password Admin'}</span>
               </label>
 
               <div className="relative">
@@ -156,14 +156,6 @@ export default function AdminAuthModal({
                   <span>{errorMsg}</span>
                 </div>
               )}
-            </div>
-
-            {/* Hint default password for first-time use */}
-            <div className="px-3.5 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-[11px] text-slate-400 flex items-start gap-2">
-              <span className="text-amber-400 font-bold">💡</span>
-              <div className="leading-snug">
-                Password bawaan awal adalah <code className="px-1.5 py-0.5 rounded bg-slate-900 text-rose-300 font-mono font-bold">admin123</code>. Anda dapat mengubahnya kapan saja di dalam tab Pengaturan.
-              </div>
             </div>
 
             {/* Action buttons */}

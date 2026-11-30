@@ -611,7 +611,7 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
                 }`}
               >
                 <Settings className="w-4 h-4" />
-                <span>Pengaturan Acara & Musik</span>
+                <span>Pengaturan & Password</span>
               </button>
 
               <button
@@ -630,7 +630,7 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
         </div>
 
         {/* EMPTY STATE IF NO EVENTS EXIST YET */}
-        {availableSlugs.length === 0 && activeTab !== 'new_event' && (
+        {availableSlugs.length === 0 && activeTab !== 'new_event' && activeTab !== 'settings' && (
           <div className="bg-slate-900 p-8 rounded-3xl border border-slate-800 text-center space-y-4">
             <Heart className="w-12 h-12 text-rosewood-400 mx-auto animate-pulse" />
             <h3 className="text-lg font-serif font-bold text-rose-300">Belum Ada Acara Pernikahan</h3>
@@ -644,6 +644,76 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
               <Plus className="w-4 h-4" />
               <span>Buat Acara Pertama Sekarang</span>
             </button>
+          </div>
+        )}
+
+        {/* TAB 2 (TANPA ACARA): PENGATURAN PASSWORD ADMIN GLOBAL */}
+        {!isClientMode && availableSlugs.length === 0 && activeTab === 'settings' && (
+          <div className="bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-6 max-w-xl mx-auto">
+            <div className="border-b border-slate-800 pb-3">
+              <h2 className="text-xl font-serif font-bold text-rose-300 flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-amber-400" />
+                <span>Pengaturan Password Admin</span>
+              </h2>
+              <p className="text-xs text-slate-400 mt-1">
+                Ubah password untuk masuk ke Panel Super Admin (?admin=true) tanpa harus membuat acara terlebih dahulu.
+              </p>
+            </div>
+
+            <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Password Admin (Super Admin)</span>
+                </span>
+                <span className="text-[10px] text-amber-400/90 font-semibold bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">Global</span>
+              </div>
+              <div className="relative">
+                <input
+                  type={showMasterPass ? 'text' : 'password'}
+                  placeholder="Masukkan password admin baru..."
+                  value={masterPassInput}
+                  onChange={(e) => setMasterPassInput(e.target.value)}
+                  className="w-full px-3 py-2.5 pr-10 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-100 font-sans focus:outline-none focus:border-amber-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowMasterPass(!showMasterPass)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1"
+                  title={showMasterPass ? 'Sembunyikan' : 'Tampilkan'}
+                >
+                  {showMasterPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!masterPassInput.trim()) {
+                      alert('Password admin tidak boleh kosong!');
+                      return;
+                    }
+                    const res = await setMasterPassword(masterPassInput.trim());
+                    if (isSupabaseConfigured() && !res.dbSaved) {
+                      alert('⚠️ Password tersimpan di perangkat ini, namun gagal tersinkron ke database Supabase.');
+                    }
+                    setMasterPassFeedback(
+                      res.dbSaved || !isSupabaseConfigured()
+                        ? '✓ Password Admin berhasil diperbarui!'
+                        : '⚠️ Tersimpan lokal (gagal sync DB)'
+                    );
+                    setTimeout(() => setMasterPassFeedback(null), 4000);
+                  }}
+                  className="py-2 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Simpan Password Admin</span>
+                </button>
+                {masterPassFeedback && (
+                  <span className="text-xs text-emerald-400 font-semibold animate-fade-in">{masterPassFeedback}</span>
+                )}
+              </div>
+            </div>
           </div>
         )}
 
@@ -1842,24 +1912,24 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
               </h3>
 
               <div className="grid md:grid-cols-2 gap-4">
-                {/* 1. Password Acara Ini */}
+                {/* 1. Password Client / Panitia Acara Ini */}
                 <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                       <KeyRound className="w-3.5 h-3.5 text-rosewood-400" />
-                      <span>Password Acara Ini</span>
+                      <span>Password Client Acara Ini</span>
                     </span>
                     <span className="text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded-full font-mono">{selectedSlug}</span>
                   </div>
                   <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Password khusus yang dapat diberikan ke klien/panitia acara ini agar hanya bisa membuka data acara mereka.
+                    Password khusus untuk akses Mode Client (<code className="text-rose-300">?client=true</code>) pada acara ini. Terpisah dari Password Admin.
                   </p>
                   <div className="relative">
                     <input
                       type={showEventPass ? 'text' : 'password'}
-                      placeholder="Kosongkan jika pakai default (admin123)"
-                      value={settings.admin_password || ''}
-                      onChange={(e) => setSettingsState({ ...settings, admin_password: e.target.value })}
+                      placeholder="Masukkan password client acara..."
+                      value={settings.client_password || ''}
+                      onChange={(e) => setSettingsState({ ...settings, client_password: e.target.value })}
                       className="w-full px-3 py-2 pr-10 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-100 font-sans focus:outline-none focus:border-rose-400"
                     />
                     <button
@@ -1876,18 +1946,18 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
                   </p>
                 </div>
 
-                {/* 2. Master Password Admin (Super Admin) */}
+                {/* 2. Password Admin (Super Admin) */}
                 {!isClientMode && (
                   <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
                         <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Master Password Admin</span>
+                        <span>Password Admin (Super Admin)</span>
                       </span>
                       <span className="text-[10px] text-amber-400/90 font-semibold bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">Super Admin</span>
                     </div>
                     <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Password utama pengembang/pemilik aplikasi untuk membuka seluruh acara dan dashboard Super Admin.
+                      Password utama untuk membuka Panel Super Admin (<code className="text-amber-300">?admin=true</code>). Terpisah dari Password Client.
                     </p>
                     <div className="relative">
                       <input
