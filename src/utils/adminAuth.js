@@ -45,10 +45,10 @@ export const setMasterPassword = async (newPassword) => {
     } else {
       localStorage.setItem(MASTER_PASSWORD_KEY, clean);
     }
-    await saveMasterPasswordToDB(clean);
-    return true;
+    const dbSaved = await saveMasterPasswordToDB(clean);
+    return { localSaved: true, dbSaved };
   } catch {
-    return false;
+    return { localSaved: false, dbSaved: false };
   }
 };
 

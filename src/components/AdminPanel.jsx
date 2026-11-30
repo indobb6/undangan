@@ -1914,9 +1914,16 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
                             alert('Password master tidak boleh kosong!');
                             return;
                           }
-                          await setMasterPassword(masterPassInput.trim());
-                          setMasterPassFeedback('✓ Master password berhasil diperbarui!');
-                          setTimeout(() => setMasterPassFeedback(null), 3500);
+                          const res = await setMasterPassword(masterPassInput.trim());
+                          if (isSupabaseConfigured() && !res.dbSaved) {
+                            alert('⚠️ Password tersimpan di perangkat ini, namun gagal tersinkron ke database Supabase. Periksa koneksi atau konfigurasi tabel settings.');
+                          }
+                          setMasterPassFeedback(
+                            res.dbSaved || !isSupabaseConfigured()
+                              ? '✓ Master password berhasil diperbarui!'
+                              : '⚠️ Tersimpan lokal (gagal sync DB)'
+                          );
+                          setTimeout(() => setMasterPassFeedback(null), 4000);
                         }}
                         className="py-1.5 px-3 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-[11px] flex items-center gap-1.5 transition shadow-sm cursor-pointer"
                       >

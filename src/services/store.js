@@ -82,16 +82,85 @@ export const generateQRToken = (name) => {
 
 export const MASTER_CONFIG_SLUG = '__master_config__';
 
+const upsertMasterConfigRow = async (fields) => {
+  if (!isSupabaseConfigured()) return false;
+  try {
+    const basePayload = {
+      event_slug: MASTER_CONFIG_SLUG,
+      groom_name: 'SYSTEM',
+      bride_name: 'MASTER_CONFIG',
+      ...fields,
+      updated_at: new Date().toISOString()
+    };
+
+    const { data: existing } = await supabase
+      .from('settings')
+      .select('event_slug')
+      .eq('event_slug', MASTER_CONFIG_SLUG)
+      .maybeSingle();
+
+    if (existing) {
+      let { error } = await supabase
+        .from('settings')
+        .update(basePayload)
+        .eq('event_slug', MASTER_CONFIG_SLUG);
+
+      if (error && (error.message?.includes('column') || error.code === 'PGRST204' || error.code === '42703')) {
+        const { admin_password, ...safePayload } = basePayload;
+        const res2 = await supabase
+          .from('settings')
+          .update(safePayload)
+          .eq('event_slug', MASTER_CONFIG_SLUG);
+        error = res2.error;
+      }
+      if (error) {
+        console.warn('Supabase update master config error:', error);
+        return false;
+      }
+      return true;
+    }
+
+    // Row does not exist yet: try insert with explicit id, fallback without id (UUID/BigInt) and without admin_password
+    const tryInsert = async (rec) => {
+      const { error } = await supabase.from('settings').insert(rec);
+      return error;
+    };
+
+    let err = await tryInsert({ id: MASTER_CONFIG_SLUG, ...basePayload });
+    if (err) {
+      const { admin_password, ...safePayload } = basePayload;
+      err = await tryInsert({ id: MASTER_CONFIG_SLUG, ...safePayload });
+    }
+    if (err) {
+      err = await tryInsert(basePayload);
+    }
+    if (err) {
+      const { admin_password, ...safePayload } = basePayload;
+      err = await tryInsert(safePayload);
+    }
+
+    if (err) {
+      console.warn('Supabase insert master config error:', err);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    console.warn('Supabase upsertMasterConfigRow failed:', e);
+    return false;
+  }
+};
+
 export const getMasterPasswordFromDB = async () => {
   if (!isSupabaseConfigured()) return null;
   try {
     const { data, error } = await supabase
       .from('settings')
-      .select('admin_password')
+      .select('*')
       .eq('event_slug', MASTER_CONFIG_SLUG)
       .maybeSingle();
-    if (!error && data?.admin_password && data.admin_password.trim()) {
-      return data.admin_password.trim();
+    if (!error && data) {
+      const pass = data.admin_password?.trim() || data.akad_location?.trim();
+      if (pass) return pass;
     }
   } catch (e) {
     console.warn('Supabase fetch master password error:', e);
@@ -100,29 +169,35 @@ export const getMasterPasswordFromDB = async () => {
 };
 
 export const saveMasterPasswordToDB = async (newPassword) => {
-  if (!isSupabaseConfigured()) return false;
+  const cleanPass = newPassword ? newPassword.trim() : '';
+  return upsertMasterConfigRow({
+    admin_password: cleanPass,
+    akad_location: cleanPass
+  });
+};
+
+const getFallbackEventPasswordsMap = async () => {
+  if (!isSupabaseConfigured()) return {};
   try {
-    const cleanPass = newPassword ? newPassword.trim() : '';
-    const record = {
-      id: MASTER_CONFIG_SLUG,
-      event_slug: MASTER_CONFIG_SLUG,
-      groom_name: 'SYSTEM',
-      bride_name: 'MASTER_CONFIG',
-      admin_password: cleanPass,
-      updated_at: new Date().toISOString()
-    };
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('settings')
-      .upsert(record, { onConflict: 'event_slug' });
-    if (error) {
-      console.warn('Supabase save master password error:', error);
-      return false;
+      .select('resepsi_location')
+      .eq('event_slug', MASTER_CONFIG_SLUG)
+      .maybeSingle();
+    if (!error && data?.resepsi_location) {
+      return JSON.parse(data.resepsi_location) || {};
     }
-    return true;
-  } catch (e) {
-    console.warn('Supabase save master password failed:', e);
-    return false;
-  }
+  } catch { /* ignore */ }
+  return {};
+};
+
+const saveFallbackEventPassword = async (slug, password) => {
+  if (!isSupabaseConfigured() || !slug) return false;
+  const currentMap = await getFallbackEventPasswordsMap();
+  currentMap[slug] = password ? password.trim() : '';
+  return upsertMasterConfigRow({
+    resepsi_location: JSON.stringify(currentMap)
+  });
 };
 
 export const getAllEvents = async () => {
@@ -212,6 +287,13 @@ export const getWeddingSettings = async (eventSlug) => {
           merged.wa_template = data.wa_template;
         } else if (localCurrent.wa_template) {
           merged.wa_template = localCurrent.wa_template;
+        }
+        // Jika kolom admin_password belum ada di tabel Supabase, ambil dari fallback config DB
+        if (data.admin_password === undefined) {
+          const fallbackMap = await getFallbackEventPasswordsMap();
+          if (fallbackMap[targetSlug] !== undefined) {
+            merged.admin_password = fallbackMap[targetSlug];
+          }
         }
 
         localMap[targetSlug] = merged;
@@ -340,6 +422,7 @@ export const saveWeddingSettings = async (eventSlug, newSettings) => {
           if (upsertError.message?.includes('column') || upsertError.code === 'PGRST204' || upsertError.code === '42703') {
             const { groom_photo, bride_photo, package_type, resepsi_maps_url, wa_template, admin_password, show_digital_envelope, ...safeRecord } = updated;
             await supabase.from('settings').upsert(safeRecord, { onConflict: 'event_slug' });
+            await saveFallbackEventPassword(cleanSlug, updated.admin_password);
           }
         }
       } else if (updateError) {
@@ -348,6 +431,7 @@ export const saveWeddingSettings = async (eventSlug, newSettings) => {
         if (updateError.message?.includes('column') || updateError.code === 'PGRST204' || updateError.code === '42703') {
           const { groom_photo, bride_photo, package_type, resepsi_maps_url, wa_template, admin_password, show_digital_envelope, ...safeRecord } = updated;
           await supabase.from('settings').update(safeRecord).eq('event_slug', cleanSlug);
+          await saveFallbackEventPassword(cleanSlug, updated.admin_password);
         } else {
           alert('⚠️ Supabase Info: ' + (updateError.message || JSON.stringify(updateError)));
         }
