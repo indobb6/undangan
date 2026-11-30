@@ -83,7 +83,7 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
     groom_name: '',
     bride_name: '',
     akad_date: '2026-09-20',
-    admin_password: ''
+    client_password: ''
   });
 
   useEffect(() => {
@@ -169,7 +169,7 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
     setSettingsState(created);
     setGuests([]);
     setActiveTab('guests');
-    setNewEventData({ event_slug: '', package_type: 'biasa', groom_name: '', bride_name: '', akad_date: '2026-09-20' });
+    setNewEventData({ event_slug: '', package_type: 'biasa', groom_name: '', bride_name: '', akad_date: '2026-09-20', client_password: '' });
     if (onSwitchEvent) onSwitchEvent(created.event_slug);
     alert(`Acara "${created.groom_name} & ${created.bride_name}" berhasil dibuat!`);
   };
@@ -2131,12 +2131,12 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
             </div>
 
             <div>
-              <label className="text-xs text-slate-300 block mb-1">Password Khusus Acara Ini (Opsional)</label>
+              <label className="text-xs text-slate-300 block mb-1">Password Client Acara Ini (Opsional)</label>
               <input
                 type="text"
-                placeholder="Kosongkan jika ingin menggunakan password bawaan (admin123)"
-                value={newEventData.admin_password || ''}
-                onChange={(e) => setNewEventData({ ...newEventData, admin_password: e.target.value })}
+                placeholder="Kosongkan jika menggunakan default"
+                value={newEventData.client_password || ''}
+                onChange={(e) => setNewEventData({ ...newEventData, client_password: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs"
               />
               <p className="text-[10px] text-slate-500 mt-1">
