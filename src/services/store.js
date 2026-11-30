@@ -89,16 +89,28 @@ export const getAllEvents = async () => {
       if (error) {
         console.error('Supabase getAllEvents error:', error);
       }
-      if (!error && data && data.length > 0) {
-        const merged = { ...localMap };
+      if (!error && Array.isArray(data)) {
+        // Jadikan Supabase sebagai sumber kebenaran utama agar data yang sudah dihapus di DB tidak nyangkut di localStorage
+        const remoteMap = {};
         data.forEach((evt) => {
           const key = evt.event_slug || evt.id;
           if (key) {
-            merged[key] = evt;
+            const localCurrent = localMap[key] || {};
+            remoteMap[key] = {
+              ...GENERIC_EVENT_TEMPLATE,
+              ...localCurrent,
+              ...evt
+            };
           }
         });
-        saveLocalEventsMap(merged);
-        return merged;
+        saveLocalEventsMap(remoteMap);
+
+        // Bersihkan juga data tamu di localStorage yang acaranya sudah dihapus dari database
+        const validSlugs = new Set(Object.keys(remoteMap));
+        const cleanedGuests = getLocalGuests().filter((g) => validSlugs.has(g.event_slug));
+        saveLocalGuests(cleanedGuests);
+
+        return remoteMap;
       }
     } catch (e) {
       console.warn('Supabase fetch events failed, using local data', e);
@@ -160,6 +172,23 @@ export const getWeddingSettings = async (eventSlug) => {
         localMap[targetSlug] = merged;
         saveLocalEventsMap(localMap);
         return merged;
+      }
+
+      // Jika query Supabase berhasil namun data tidak ditemukan (sudah dihapus di database),
+      // hapus cache lokal acara tersebut agar data lama tidak nyangkut.
+      if (!error && !data) {
+        if (localMap[targetSlug]) {
+          delete localMap[targetSlug];
+          saveLocalEventsMap(localMap);
+        }
+        const remainingGuests = getLocalGuests().filter((g) => g.event_slug !== targetSlug);
+        saveLocalGuests(remainingGuests);
+
+        return {
+          ...GENERIC_EVENT_TEMPLATE,
+          id: targetSlug,
+          event_slug: targetSlug
+        };
       }
     } catch (e) {
       console.warn('Supabase fetch settings error:', e);
@@ -328,7 +357,12 @@ export const getGuestsByEvent = async (eventSlug) => {
         .select('*')
         .eq('event_slug', eventSlug)
         .order('created_at', { ascending: false });
-      if (!error && data) return data;
+      if (!error && Array.isArray(data)) {
+        // Sinkronkan cache lokal tamu untuk event ini agar data yang dihapus di DB ikut bersih
+        const otherGuests = getLocalGuests().filter((g) => g.event_slug !== eventSlug);
+        saveLocalGuests([...data, ...otherGuests]);
+        return data;
+      }
     } catch (e) {
       console.warn('Supabase fetch guests failed', e);
     }

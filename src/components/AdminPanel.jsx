@@ -105,6 +105,8 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
     if (availableSlugs.length === 0) {
       setActiveTab('new_event');
       setSelectedSlug('');
+      setSettingsState(null);
+      setGuests([]);
     } else {
       const active = (selectedSlug && allEvts[selectedSlug]) ? selectedSlug : availableSlugs[0];
       setSelectedSlug(active);
