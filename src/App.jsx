@@ -323,7 +323,7 @@ export default function App() {
             {hasDigitalEnvelope && <DigitalEnvelope settings={settings} />}
 
             {/* HITUNG MUNDUR (DI AKHIR SEBELUM RSVP) */}
-            <CountdownSection targetDateStr={settings.akad_date} />
+            <CountdownSection targetDateStr={settings.akad_date} showBlessingCard={!hasDigitalEnvelope} />
 
             {/* PAGE 5: RSVP & BUKU TAMU */}
             <RsvpSection

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Clock, MapPin, ExternalLink, Instagram, Heart } from 'lucide-react';
+import { Calendar, Clock, MapPin, ExternalLink, Instagram, Heart, Sparkles, Utensils, Users } from 'lucide-react';
 import useScrollReveal from '../hooks/useScrollReveal';
 import { formatDirectImageUrl } from '../utils/imageUrl';
 
@@ -252,7 +252,7 @@ export default function InvitationContent({ settings }) {
             </div>
 
             {/* Resepsi Nikah - Hanya tampil jika paket Biasa (bukan Intimate) */}
-            {settings.package_type !== 'intimate' && (
+            {settings.package_type !== 'intimate' ? (
               <div className="glass-card-romantic p-5 rounded-3xl space-y-3 border border-rosewood-200 shadow-md slide-right">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne-200 text-champagne-700 text-[10px] font-bold uppercase tracking-wider">
                   Resepsi Nikah
@@ -281,6 +281,46 @@ export default function InvitationContent({ settings }) {
                   <ExternalLink className="w-4 h-4" />
                   <span>Buka Google Maps</span>
                 </a>
+              </div>
+            ) : (
+              /* Kartu Informasi Intimate Celebration agar halaman acara tetap seimbang & informatif */
+              <div className="glass-card-romantic p-5 rounded-3xl space-y-3.5 border border-rosewood-200 shadow-md slide-right">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-champagne-200 text-champagne-700 text-[10px] font-bold uppercase tracking-wider">
+                  <Sparkles className="w-3 h-3 text-champagne-600" />
+                  <span>Intimate Celebration</span>
+                </div>
+
+                <div className="space-y-2.5 text-xs text-espresso-800">
+                  <div className="flex items-start gap-2.5">
+                    <Users className="w-4 h-4 text-rosewood-700 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-rosewood-900">Momen Sakral & Terbatas</p>
+                      <p className="text-[11px] text-espresso-700 leading-relaxed">
+                        Acara diselenggarakan secara intim bersama keluarga dan sahabat terdekat.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <Utensils className="w-4 h-4 text-rosewood-700 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-rosewood-900">Ramah Tamah & Jamuan</p>
+                      <p className="text-[11px] text-espresso-700 leading-relaxed">
+                        Setelah prosesi Akad Nikah, dilanjutkan sesi foto bersama serta jamuan hidangan hangat.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <Heart className="w-4 h-4 text-rosewood-700 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-rosewood-900">QR Undangan & Voucher</p>
+                      <p className="text-[11px] text-espresso-700 leading-relaxed">
+                        Mohon konfirmasi kehadiran di bagian RSVP dan siapkan QR Code untuk penukaran jamuan.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
           </div>
