@@ -10,7 +10,7 @@ import DigitalEnvelope from './components/DigitalEnvelope';
 import CountdownSection from './components/CountdownSection';
 import confetti from 'canvas-confetti';
 import { getWeddingSettings, getAllEvents } from './services/store';
-import { Heart, Users, Calendar, Gift, Mail, Lock } from 'lucide-react';
+import { Heart, Users, Calendar, Gift, Mail } from 'lucide-react';
 import { isAdminSessionAuthenticated, logoutAdminSession } from './utils/adminAuth';
 
 export default function App() {

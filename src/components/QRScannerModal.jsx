@@ -108,7 +108,7 @@ export default function QRScannerModal({ onClose, eventSlug, settings }) {
     setErrorMessage('');
     setScannedGuest(null);
 
-    const guest = await getGuestByQR(code);
+    const guest = await getGuestByQR(code, eventSlug);
     if (guest) {
       setScannedGuest(guest);
     } else {

@@ -6,7 +6,8 @@ import { submitRSVP, getAllGuests } from '../services/store';
 import useScrollReveal from '../hooks/useScrollReveal';
 
 export default function RsvpSection({ eventSlug, defaultGuestName, guestSlug, packageType = 'biasa', settings }) {
-  const [guestName, setGuestName] = useState(defaultGuestName || '');
+  const isGenericGuest = !guestSlug && (!defaultGuestName || defaultGuestName === 'Tamu Undangan');
+  const [guestName, setGuestName] = useState(isGenericGuest ? '' : defaultGuestName);
   const [status, setStatus] = useState('hadir');
   const [maritalStatus, setMaritalStatus] = useState('single');
   const [wishes, setWishes] = useState('');
@@ -22,7 +23,7 @@ export default function RsvpSection({ eventSlug, defaultGuestName, guestSlug, pa
   const brideName = settings?.bride_name?.split(',')[0]?.trim() || 'Mempelai Wanita';
 
   useEffect(() => {
-    if (defaultGuestName) {
+    if (defaultGuestName && defaultGuestName !== 'Tamu Undangan') {
       setGuestName(defaultGuestName);
     }
     loadWishes();
@@ -34,8 +35,12 @@ export default function RsvpSection({ eventSlug, defaultGuestName, guestSlug, pa
     // Tampilkan ucapan terbaru di paling atas
     setAllWishes([...wishesList].reverse());
 
-    if (guestSlug || defaultGuestName) {
-      const existing = guests.find((g) => g.slug === guestSlug || g.name.toLowerCase() === defaultGuestName.toLowerCase());
+    if (guestSlug || (defaultGuestName && defaultGuestName !== 'Tamu Undangan')) {
+      const existing = guests.find(
+        (g) =>
+          (guestSlug && g.slug === guestSlug) ||
+          (defaultGuestName && g.name.toLowerCase() === defaultGuestName.toLowerCase())
+      );
       if (existing && existing.status !== 'pending') {
         setSubmittedData(existing);
       }

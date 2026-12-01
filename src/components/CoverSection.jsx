@@ -5,6 +5,16 @@ export default function CoverSection({ settings, guestName, isOpen, onOpenInvita
   const groomFirst = settings.groom_name?.split(',')[0] || 'Fauzi';
   const brideFirst = settings.bride_name?.split(',')[0] || 'Nadiah';
 
+  const formatLocalDate = (dateStr) => {
+    if (!dateStr) return 'Sabtu, 29 Agustus 2026';
+    const match = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const date = match
+      ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+      : new Date(dateStr);
+    if (Number.isNaN(date.getTime())) return dateStr;
+    return date.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  };
+
   return (
     <div className={`relative min-h-full h-full flex flex-col items-center justify-between py-10 px-4 text-center bg-gradient-to-b from-cream-100 via-rosewood-50 to-cream-100 text-espresso-800 selection:bg-rosewood-200 overflow-hidden transition-all duration-1000 ${
       isOpen ? 'pointer-events-none' : ''
@@ -57,7 +67,7 @@ export default function CoverSection({ settings, guestName, isOpen, onOpenInvita
         </div>
 
         <p className="text-xs text-espresso-700 font-serif font-medium">
-          {settings.akad_date ? new Date(settings.akad_date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Sabtu, 29 Agustus 2026'}
+          {formatLocalDate(settings.akad_date)}
         </p>
 
         {/* Personalized Guest Box */}

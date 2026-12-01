@@ -213,7 +213,13 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
       wishes: ''
     });
 
-    setGuests([added, ...guests]);
+    setGuests((prev) => {
+      const existsIdx = prev.findIndex((g) => g.id === added.id || g.slug === added.slug);
+      if (existsIdx >= 0) {
+        return prev.map((g, i) => (i === existsIdx ? added : g));
+      }
+      return [added, ...prev];
+    });
     setNewGuestName('');
   };
 

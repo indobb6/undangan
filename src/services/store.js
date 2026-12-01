@@ -336,61 +336,6 @@ export const getWeddingSettings = async (eventSlug) => {
   };
 };
 
-export const createNewEvent = async (eventData) => {
-  const event_slug = createSlug(
-    eventData.event_slug || `${eventData.groom_name}-${eventData.bride_name}`
-  );
-
-  const record = {
-    ...GENERIC_EVENT_TEMPLATE,
-    package_type: eventData.package_type || 'biasa',
-    ...eventData,
-    id: event_slug,
-    event_slug,
-    akad_date: eventData.akad_date || '2026-09-20',
-    resepsi_date: eventData.resepsi_date || eventData.akad_date || '2026-09-20',
-    updated_at: new Date().toISOString()
-  };
-
-  // 1. Save to localStorage FIRST
-  const eventsMap = getLocalEventsMap();
-  eventsMap[event_slug] = record;
-  saveLocalEventsMap(eventsMap);
-
-  // 2. Save to Supabase (with multi-strategy fallback)
-  if (isSupabaseConfigured()) {
-    try {
-      let { error } = await supabase.from('settings').upsert(record, { onConflict: 'event_slug' });
-      
-      // If error (e.g. conflict on id vs event_slug), try standard upsert
-      if (error) {
-        console.warn('First upsert strategy failed, trying alternative:', error);
-        const { error: err2 } = await supabase.from('settings').upsert(record);
-        if (!err2) {
-          error = null;
-        } else {
-          // Try inserting without explicit id if Supabase uses auto-generated UUID/BigInt
-          const { id, ...recordWithoutId } = record;
-          const { error: err3 } = await supabase.from('settings').insert(recordWithoutId);
-          if (!err3) {
-            error = null;
-          }
-        }
-      }
-
-      if (error) {
-        console.error('Supabase settings insert error:', error);
-        alert('⚠️ Supabase Error: Gagal menyimpan ke database online.\n\nPesan Error: ' + (error.message || JSON.stringify(error)) + '\n\nPetunjuk: Silakan jalankan ulang skrip SQL di Supabase SQL Editor.');
-      }
-    } catch (e) {
-      console.error('Supabase create event failed:', e);
-      alert('⚠️ Gagal menghubungi Supabase: ' + e.message);
-    }
-  }
-
-  return record;
-};
-
 const OPTIONAL_SETTINGS_COLUMNS = [
   'show_digital_envelope',
   'client_password',
@@ -414,10 +359,15 @@ const writeSettingsWithColumnFallback = async (cleanSlug, payload, mode = 'updat
   let strippedClientPass = false;
 
   for (let attempt = 0; attempt <= OPTIONAL_SETTINGS_COLUMNS.length; attempt++) {
-    const query =
-      mode === 'upsert'
-        ? supabase.from('settings').upsert(currentPayload, { onConflict: 'event_slug' }).select()
-        : supabase.from('settings').update(currentPayload).eq('event_slug', cleanSlug).select();
+    let query;
+    if (mode === 'upsert') {
+      query = supabase.from('settings').upsert(currentPayload, { onConflict: 'event_slug' }).select();
+    } else if (mode === 'insert_no_id') {
+      const { id: _ignoreId, ...withoutId } = currentPayload;
+      query = supabase.from('settings').insert(withoutId).select();
+    } else {
+      query = supabase.from('settings').update(currentPayload).eq('event_slug', cleanSlug).select();
+    }
 
     const { data, error } = await query;
 
@@ -444,7 +394,6 @@ const writeSettingsWithColumnFallback = async (cleanSlug, payload, mode = 'updat
       delete nextPayload[missingCol];
       currentPayload = nextPayload;
     } else {
-      // Jika nama kolom tidak terdeteksi dari pesan error, hapus seluruh kolom opsional
       const safeRecord = { ...currentPayload };
       OPTIONAL_SETTINGS_COLUMNS.forEach((col) => delete safeRecord[col]);
       strippedClientPass = true;
@@ -456,6 +405,52 @@ const writeSettingsWithColumnFallback = async (cleanSlug, payload, mode = 'updat
     await saveFallbackEventPassword(cleanSlug, payload.client_password);
   }
   return { data: null, error: null };
+};
+
+export const createNewEvent = async (eventData) => {
+  const event_slug = createSlug(
+    eventData.event_slug || `${eventData.groom_name}-${eventData.bride_name}`
+  );
+
+  const record = {
+    ...GENERIC_EVENT_TEMPLATE,
+    package_type: eventData.package_type || 'biasa',
+    ...eventData,
+    id: event_slug,
+    event_slug,
+    akad_date: eventData.akad_date || '2026-09-20',
+    resepsi_date: eventData.resepsi_date || eventData.akad_date || '2026-09-20',
+    updated_at: new Date().toISOString()
+  };
+
+  // 1. Save to localStorage FIRST
+  const eventsMap = getLocalEventsMap();
+  eventsMap[event_slug] = record;
+  saveLocalEventsMap(eventsMap);
+
+  // 2. Save to Supabase (with missing-column & UUID/BigInt fallback)
+  if (isSupabaseConfigured()) {
+    try {
+      const { admin_password: _ignoreAdminPass, ...dbPayload } = record;
+      let { error } = await writeSettingsWithColumnFallback(event_slug, dbPayload, 'upsert');
+
+      if (error) {
+        console.warn('First upsert strategy failed, trying insert without explicit id:', error);
+        const resNoId = await writeSettingsWithColumnFallback(event_slug, dbPayload, 'insert_no_id');
+        error = resNoId.error;
+      }
+
+      if (error) {
+        console.error('Supabase settings insert error:', error);
+        alert('⚠️ Supabase Error: Gagal menyimpan ke database online.\n\nPesan Error: ' + (error.message || JSON.stringify(error)) + '\n\nPetunjuk: Silakan jalankan ulang skrip SQL di Supabase SQL Editor.');
+      }
+    } catch (e) {
+      console.error('Supabase create event failed:', e);
+      alert('⚠️ Gagal menghubungi Supabase: ' + e.message);
+    }
+  }
+
+  return record;
 };
 
 export const saveWeddingSettings = async (eventSlug, newSettings) => {
@@ -593,7 +588,8 @@ export const addOrUpdateGuest = async (eventSlug, guestData) => {
 
   if (isSupabaseConfigured()) {
     try {
-      if (record.id && !record.id.startsWith('g-')) {
+      const hasRealId = record.id !== undefined && record.id !== null && !String(record.id).startsWith('g-');
+      if (hasRealId) {
         const { error } = await supabase.from('guests').upsert(record);
         if (error) {
           console.warn('Supabase guest upsert error:', error);
@@ -614,6 +610,14 @@ export const addOrUpdateGuest = async (eventSlug, guestData) => {
           }
         } else if (data) {
           record.id = data.id;
+        }
+
+        // Sinkronkan ID asli dari Supabase ke localStorage
+        if (record.id && !String(record.id).startsWith('g-')) {
+          const syncedList = getLocalGuests().map((g) =>
+            g.event_slug === cleanSlug && g.slug === record.slug ? { ...g, id: record.id } : g
+          );
+          saveLocalGuests(syncedList);
         }
       }
     } catch (e) {
@@ -653,21 +657,42 @@ export const submitRSVP = async ({ eventSlug, guestName, slug, status, marital_s
   });
 };
 
-export const getGuestByQR = async (qrToken) => {
+const syncSingleGuestToLocal = (updatedGuest) => {
+  if (!updatedGuest) return;
+  const list = getLocalGuests();
+  const idx = list.findIndex((g) => g.id === updatedGuest.id);
+  if (idx >= 0) {
+    list[idx] = { ...list[idx], ...updatedGuest };
+  } else {
+    list.unshift(updatedGuest);
+  }
+  saveLocalGuests(list);
+};
+
+export const getGuestByQR = async (qrToken, eventSlug = null) => {
   const clean = qrToken.trim().toUpperCase();
 
   if (isSupabaseConfigured()) {
     try {
-      const { data } = await supabase
+      let query = supabase
         .from('guests')
         .select('*')
-        .ilike('qr_code_str', clean)
-        .single();
+        .ilike('qr_code_str', clean);
+      if (eventSlug) {
+        query = query.eq('event_slug', eventSlug);
+      }
+      const { data } = await query.maybeSingle();
       if (data) return data;
     } catch { /* fallback */ }
   }
 
-  return getLocalGuests().find((g) => g.qr_code_str.toUpperCase() === clean) || null;
+  return (
+    getLocalGuests().find(
+      (g) =>
+        g.qr_code_str?.toUpperCase() === clean &&
+        (!eventSlug || g.event_slug === eventSlug)
+    ) || null
+  );
 };
 
 export const redeemFoodVoucher = async (guestId) => {
@@ -681,7 +706,10 @@ export const redeemFoodVoucher = async (guestId) => {
         .eq('id', guestId)
         .select()
         .single();
-      if (data) return data;
+      if (data) {
+        syncSingleGuestToLocal(data);
+        return data;
+      }
     } catch { /* fallback */ }
   }
 
@@ -707,7 +735,10 @@ export const checkInGuest = async (guestId) => {
         .eq('id', guestId)
         .select()
         .single();
-      if (!error && data) return data;
+      if (!error && data) {
+        syncSingleGuestToLocal(data);
+        return data;
+      }
       // Fallback if checkin column doesn't exist yet in Supabase
       if (error && (error.message?.includes('column') || error.code === 'PGRST204' || error.code === '42703')) {
         const { data: fallbackData } = await supabase
@@ -717,7 +748,9 @@ export const checkInGuest = async (guestId) => {
           .select()
           .single();
         if (fallbackData) {
-          return { ...fallbackData, checkin: true, checkin_at: now };
+          const merged = { ...fallbackData, checkin: true, checkin_at: now };
+          syncSingleGuestToLocal(merged);
+          return merged;
         }
       }
     } catch { /* fallback */ }
@@ -744,7 +777,10 @@ export const undoCheckInGuest = async (guestId) => {
         .eq('id', guestId)
         .select()
         .single();
-      if (!error && data) return data;
+      if (!error && data) {
+        syncSingleGuestToLocal(data);
+        return data;
+      }
     } catch { /* fallback */ }
   }
 

@@ -19,6 +19,13 @@ export default function MusicPlayer({ musicUrl, autoPlayTrigger }) {
     setYoutubeId(ytId);
   }, [musicUrl]);
 
+  const sendYouTubeCommand = (func) => {
+    const iframe = document.getElementById('youtube-audio-iframe');
+    if (iframe && iframe.contentWindow) {
+      iframe.contentWindow.postMessage(`{"event":"command","func":"${func}","args":""}`, '*');
+    }
+  };
+
   useEffect(() => {
     if (autoPlayTrigger) {
       if (!youtubeId && audioRef.current) {
@@ -28,18 +35,18 @@ export default function MusicPlayer({ musicUrl, autoPlayTrigger }) {
           .catch((err) => console.warn('Audio play error:', err));
       } else if (youtubeId) {
         setIsPlaying(true);
+        sendYouTubeCommand('playVideo');
+        // Retry singkat jika iframe YouTube baru selesai dimuat
+        setTimeout(() => sendYouTubeCommand('playVideo'), 500);
       }
     }
   }, [autoPlayTrigger, youtubeId]);
 
   const togglePlay = () => {
     if (youtubeId) {
-      setIsPlaying(!isPlaying);
-      const iframe = document.getElementById('youtube-audio-iframe');
-      if (iframe) {
-        const func = isPlaying ? 'pauseVideo' : 'playVideo';
-        iframe.contentWindow.postMessage(`{"event":"command","func":"${func}","args":""}`, '*');
-      }
+      const nextPlaying = !isPlaying;
+      setIsPlaying(nextPlaying);
+      sendYouTubeCommand(nextPlaying ? 'playVideo' : 'pauseVideo');
     } else if (audioRef.current) {
       if (isPlaying) {
         audioRef.current.pause();
@@ -61,9 +68,7 @@ export default function MusicPlayer({ musicUrl, autoPlayTrigger }) {
           className="hidden"
           width="0"
           height="0"
-          src={`https://www.youtube.com/embed/${youtubeId}?enablejsapi=1&autoplay=${
-            isPlaying ? 1 : 0
-          }&loop=1&playlist=${youtubeId}`}
+          src={`https://www.youtube.com/embed/${youtubeId}?enablejsapi=1&autoplay=0&loop=1&playlist=${youtubeId}`}
           allow="autoplay"
         />
       ) : (

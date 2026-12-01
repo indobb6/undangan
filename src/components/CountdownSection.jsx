@@ -8,7 +8,17 @@ export default function CountdownSection({ targetDateStr, showBlessingCard = fal
   useScrollReveal();
 
   useEffect(() => {
-    const targetDate = new Date(`${targetDateStr || '2026-09-20'}T08:00:00`).getTime();
+    const parseLocalTargetDate = (str) => {
+      const clean = (str || '2026-09-20').trim();
+      const match = clean.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (match) {
+        return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 8, 0, 0).getTime();
+      }
+      const parsed = new Date(clean).getTime();
+      return Number.isNaN(parsed) ? new Date(2026, 8, 20, 8, 0, 0).getTime() : parsed;
+    };
+
+    const targetDate = parseLocalTargetDate(targetDateStr);
 
     const calculateTime = () => {
       const now = new Date().getTime();
