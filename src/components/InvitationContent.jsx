@@ -216,9 +216,7 @@ export default function InvitationContent({ settings }) {
               {settings.package_type === 'intimate' ? 'Akad Nikah' : 'Rangkaian Acara'}
             </h2>
             <p className="text-[11px] text-espresso-700">
-              {settings.package_type === 'intimate'
-                ? 'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila berkenan hadir pada acara Akad Nikah kami:'
-                : 'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila berkenan hadir pada acara kami:'}
+              Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir untuk memberikan doa restu pada hari bahagia ini:
             </p>
           </div>
 

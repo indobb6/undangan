@@ -172,7 +172,7 @@ export default function RsvpSection({ eventSlug, defaultGuestName, guestSlug, pa
                         : 'bg-white border-rose-200 text-espresso-700'
                     }`}
                   >
-                    <span>Tidak Hadir</span>
+                    <span>Belum Bisa Hadir</span>
                   </button>
                 </div>
               </div>
@@ -181,7 +181,7 @@ export default function RsvpSection({ eventSlug, defaultGuestName, guestSlug, pa
               {status === 'hadir' && (
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-rosewood-900 block">
-                    {isIntimate ? 'Status Pernikahan (Porsi Makan)' : 'Jumlah Kehadiran'}
+                    {isIntimate ? 'Jumlah Kehadiran (Porsi Makan)' : 'Jumlah Kehadiran'}
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -195,7 +195,7 @@ export default function RsvpSection({ eventSlug, defaultGuestName, guestSlug, pa
                     >
                       <div className="flex items-center gap-1 font-bold text-xs">
                         <User className="w-3.5 h-3.5 text-rosewood-700" />
-                        <span>Single</span>
+                        <span>Datang Sendiri</span>
                       </div>
                       <p className="text-[9px] text-rosewood-700 font-medium">
                         {isIntimate ? '1 Voucher Makan' : '1 Orang'}
@@ -213,7 +213,7 @@ export default function RsvpSection({ eventSlug, defaultGuestName, guestSlug, pa
                     >
                       <div className="flex items-center gap-1 font-bold text-xs">
                         <Users className="w-3.5 h-3.5 text-rosewood-700" />
-                        <span>Sudah Menikah</span>
+                        <span>Bersama Pasangan</span>
                       </div>
                       <p className="text-[9px] text-rosewood-700 font-medium">
                         {isIntimate ? '2 Voucher Makan' : '2 Orang (Pasangan)'}
