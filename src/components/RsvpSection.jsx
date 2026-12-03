@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import confetti from 'canvas-confetti';
-import { CheckCircle2, Ticket, Download, Send, User, Users, RefreshCw, MessageSquareQuote, Heart } from 'lucide-react';
+import { CheckCircle2, Ticket, Download, Send, User, Users, RefreshCw, MessageSquareQuote, Heart, Clock, Lock } from 'lucide-react';
 import { submitRSVP, getAllGuests } from '../services/store';
 import useScrollReveal from '../hooks/useScrollReveal';
+import { formatRsvpDeadline, isRsvpDeadlinePassed } from '../utils/rsvpDeadline';
 
 export default function RsvpSection({ eventSlug, defaultGuestName, guestSlug, packageType = 'biasa', settings }) {
   const isGenericGuest = !guestSlug && (!defaultGuestName || defaultGuestName === 'Tamu Undangan');
@@ -15,12 +16,23 @@ export default function RsvpSection({ eventSlug, defaultGuestName, guestSlug, pa
   const [submittedData, setSubmittedData] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [allWishes, setAllWishes] = useState([]);
+  const [now, setNow] = useState(() => new Date());
 
   useScrollReveal();
 
   const isIntimate = packageType === 'intimate';
   const groomName = settings?.groom_name?.split(',')[0]?.trim() || 'Mempelai Pria';
   const brideName = settings?.bride_name?.split(',')[0]?.trim() || 'Mempelai Wanita';
+  const rsvpDeadline = settings?.rsvp_deadline || '';
+  const formattedDeadline = formatRsvpDeadline(rsvpDeadline);
+  const isDeadlinePassed = isRsvpDeadlinePassed(rsvpDeadline, now);
+
+  useEffect(() => {
+    if (!rsvpDeadline) return;
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, [rsvpDeadline]);
 
   useEffect(() => {
     if (defaultGuestName && defaultGuestName !== 'Tamu Undangan') {
@@ -50,6 +62,7 @@ export default function RsvpSection({ eventSlug, defaultGuestName, guestSlug, pa
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!guestName.trim()) return;
+    if (isRsvpDeadlinePassed(rsvpDeadline) && !submittedData) return;
 
     setIsSubmitting(true);
     try {
@@ -127,7 +140,29 @@ export default function RsvpSection({ eventSlug, defaultGuestName, guestSlug, pa
         </div>
 
         <div className="glass-card-romantic p-5 rounded-3xl border border-rosewood-200 shadow-xl slide-up">
-          {!submittedData ? (
+          {!submittedData && isDeadlinePassed ? (
+            <div className="py-5 px-2 text-center space-y-3">
+              <div className="w-12 h-12 rounded-full bg-rose-100 border border-rose-200 text-rose-700 flex items-center justify-center mx-auto">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-serif font-bold text-base text-rosewood-900">
+                  Batas Waktu RSVP Telah Berakhir
+                </h3>
+                <p className="text-xs text-espresso-700 leading-relaxed">
+                  Mohon maaf, batas waktu pengisian konfirmasi kehadiran (RSVP) telah berakhir pada{' '}
+                  <span className="font-bold text-rosewood-900">{formattedDeadline}</span>.
+                </p>
+                <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3 leading-relaxed">
+                  Karena belum melakukan konfirmasi sebelum tenggat waktu,{' '}
+                  <span className="font-semibold">
+                    {isIntimate ? 'QR Voucher Makan' : 'QR Kehadiran'}
+                  </span>{' '}
+                  tidak dapat diterbitkan.
+                </p>
+              </div>
+            </div>
+          ) : !submittedData ? (
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Input Nama */}
               <div className="space-y-1">
@@ -325,6 +360,17 @@ export default function RsvpSection({ eventSlug, defaultGuestName, guestSlug, pa
             </div>
           )}
         </div>
+
+        {formattedDeadline && !isDeadlinePassed && !submittedData && (
+          <div className="bg-amber-50/90 border border-amber-200 rounded-2xl px-4 py-3 flex items-start gap-2.5 text-left shadow-sm slide-up">
+            <Clock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <p className="text-[11px] text-espresso-800 leading-relaxed">
+              <span className="font-bold text-amber-900">Catatan:</span> Mohon segera mengisi konfirmasi kehadiran (RSVP) sebelum{' '}
+              <span className="font-bold text-rosewood-900">{formattedDeadline}</span> agar dapat memperoleh{' '}
+              {isIntimate ? 'QR Voucher Makan' : 'QR Kehadiran'}.
+            </p>
+          </div>
+        )}
 
         {/* DAFTAR UCAPAN & DOA RESTU DARI TAMU UNDANGAN */}
         <div className="glass-card-romantic p-5 sm:p-6 rounded-3xl border border-rosewood-200 shadow-xl space-y-4 slide-up">

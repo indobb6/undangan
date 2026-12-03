@@ -18,6 +18,7 @@ const GENERIC_EVENT_TEMPLATE = {
   resepsi_location: 'Lokasi Resepsi Nikah',
   google_maps_url: 'https://maps.google.com',
   resepsi_maps_url: '',
+  rsvp_deadline: '',
   wa_template: '',
   music_url: 'https://www.youtube.com/watch?v=2Vv-BfVoq4g',
   bank_name: '',
@@ -284,6 +285,11 @@ export const getWeddingSettings = async (eventSlug) => {
         } else if (localCurrent.resepsi_maps_url) {
           merged.resepsi_maps_url = localCurrent.resepsi_maps_url;
         }
+        if (data.rsvp_deadline !== undefined && data.rsvp_deadline !== null) {
+          merged.rsvp_deadline = data.rsvp_deadline;
+        } else if (localCurrent.rsvp_deadline) {
+          merged.rsvp_deadline = localCurrent.rsvp_deadline;
+        }
         if (data.wa_template !== undefined && data.wa_template !== null) {
           merged.wa_template = data.wa_template;
         } else if (localCurrent.wa_template) {
@@ -342,6 +348,7 @@ const OPTIONAL_SETTINGS_COLUMNS = [
   'admin_password',
   'wa_template',
   'resepsi_maps_url',
+  'rsvp_deadline',
   'package_type',
   'groom_photo',
   'bride_photo'

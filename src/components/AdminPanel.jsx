@@ -15,6 +15,7 @@ import {
 import { isSupabaseConfigured } from '../lib/supabase';
 import { formatDirectImageUrl, compressImageFileToBase64 } from '../utils/imageUrl';
 import { getMasterPassword, setMasterPassword, syncMasterPassword, logoutAdminSession } from '../utils/adminAuth';
+import { formatRsvpDeadline, isRsvpDeadlinePassed } from '../utils/rsvpDeadline';
 
 export const DEFAULT_WA_TEMPLATE = `Kepada Yth. Bapak/Ibu/Saudara/i [nama],
 
@@ -1693,6 +1694,56 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
                   </div>
                 )}
               </div>
+
+              {/* BATAS WAKTU RSVP */}
+              <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-amber-300 text-xs font-bold uppercase tracking-wider">
+                    <Clock className="w-4 h-4 text-amber-400" />
+                    <span>Batas Waktu Pengisian RSVP</span>
+                  </div>
+                  {settings.rsvp_deadline ? (
+                    <span
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                        isRsvpDeadlinePassed(settings.rsvp_deadline)
+                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                          : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                      }`}
+                    >
+                      {isRsvpDeadlinePassed(settings.rsvp_deadline)
+                        ? 'Tenggat Sudah Berakhir'
+                        : `Aktif s/d ${formatRsvpDeadline(settings.rsvp_deadline)}`}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-semibold text-slate-400 bg-slate-900 px-2.5 py-0.5 rounded-full border border-slate-800">
+                      Tidak dibatasi
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+                  <input
+                    type="datetime-local"
+                    value={settings.rsvp_deadline || ''}
+                    onChange={(e) => setSettingsState({ ...settings, rsvp_deadline: e.target.value })}
+                    className="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-100 text-xs focus:outline-none focus:border-amber-400"
+                  />
+                  {settings.rsvp_deadline && (
+                    <button
+                      type="button"
+                      onClick={() => setSettingsState({ ...settings, rsvp_deadline: '' })}
+                      className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Hapus Batas Waktu</span>
+                    </button>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Jika diatur, tamu yang belum mengisi RSVP hingga tenggat waktu tidak dapat melakukan konfirmasi maupun mendapatkan QR Code. Catatan pengingat tenggat waktu juga akan tampil di bawah formulir RSVP undangan.
+                </p>
+              </div>
             </div>
 
             {/* LINK GOOGLE MAPS */}
@@ -2012,6 +2063,56 @@ export default function AdminPanel({ currentEventSlug, isClientMode, onClose, on
                     </div>
                   </div>
                 )}
+              </div>
+
+              {/* BATAS WAKTU RSVP */}
+              <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-amber-300 text-xs font-bold uppercase tracking-wider">
+                    <Clock className="w-4 h-4 text-amber-400" />
+                    <span>Batas Waktu Pengisian RSVP</span>
+                  </div>
+                  {settings.rsvp_deadline ? (
+                    <span
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                        isRsvpDeadlinePassed(settings.rsvp_deadline)
+                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                          : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                      }`}
+                    >
+                      {isRsvpDeadlinePassed(settings.rsvp_deadline)
+                        ? 'Tenggat Sudah Berakhir'
+                        : `Aktif s/d ${formatRsvpDeadline(settings.rsvp_deadline)}`}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-semibold text-slate-400 bg-slate-900 px-2.5 py-0.5 rounded-full border border-slate-800">
+                      Tidak dibatasi
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+                  <input
+                    type="datetime-local"
+                    value={settings.rsvp_deadline || ''}
+                    onChange={(e) => setSettingsState({ ...settings, rsvp_deadline: e.target.value })}
+                    className="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-100 text-xs focus:outline-none focus:border-amber-400"
+                  />
+                  {settings.rsvp_deadline && (
+                    <button
+                      type="button"
+                      onClick={() => setSettingsState({ ...settings, rsvp_deadline: '' })}
+                      className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Hapus Batas Waktu</span>
+                    </button>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Jika diatur, tamu yang belum mengisi RSVP hingga tenggat waktu tidak dapat melakukan konfirmasi maupun mendapatkan QR Code. Catatan pengingat tenggat waktu juga akan tampil di bawah formulir RSVP undangan.
+                </p>
               </div>
             </div>
 
